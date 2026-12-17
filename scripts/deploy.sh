@@ -3,14 +3,14 @@
 # Upload a plugin ZIP to the store.
 #
 # Required environment:
-#   STORE_URL          Store base URL, e.g. https://store.example.com
+#   ESL_STORE_URL      Store base URL, e.g. https://store.example.com
 #   ESL_DEPLOY_SECRET  Store deploy secret
 #   PRODUCT            Product slug in the store
 #   PACKAGE            Path to the plugin ZIP
 #   VERSION            Release version (a leading "v" is removed)
 #
 # Can be run outside GitHub Actions for a manual deploy:
-#   STORE_URL=... ESL_DEPLOY_SECRET=... PRODUCT=my-plugin \
+#   ESL_STORE_URL=... ESL_DEPLOY_SECRET=... PRODUCT=my-plugin \
 #   PACKAGE=dist/my-plugin.zip VERSION=1.4.0 ./deploy.sh
 
 set -euo pipefail
@@ -20,13 +20,13 @@ fail() {
   exit 1
 }
 
-for name in STORE_URL ESL_DEPLOY_SECRET PRODUCT PACKAGE VERSION; do
+for name in ESL_STORE_URL ESL_DEPLOY_SECRET PRODUCT PACKAGE VERSION; do
   [[ -n "${!name:-}" ]] || fail "$name is required"
 done
 
 # shellcheck disable=SC2153 # VERSION is checked by the loop above.
 version="${VERSION#v}"
-endpoint="${STORE_URL%/}/wp-json/esl-deploy/v1/release"
+endpoint="${ESL_STORE_URL%/}/wp-json/esl-deploy/v1/release"
 
 [[ -f "$PACKAGE" ]] || fail "Package not found: $PACKAGE"
 
