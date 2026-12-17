@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: devuri/esl-release-action@v1
+      - uses: devuri/wp-esl-release-action@v1
         with:
           product: my-plugin
           package: build/my-plugin.zip
@@ -64,7 +64,7 @@ Add these in the repository or organisation settings:
 
 ## Requirements
 
-- The ZIP contains the plugin folder, with a main plugin file declaring `Plugin Name:` and `Version:`.
+- The main plugin file, declaring `Plugin Name:` and `Version:`, is at the ZIP root or in one folder (`my-plugin.php` or `my-plugin/my-plugin.php`).
 - Pull requests from forks don't release: GitHub doesn't give fork runs access to secrets.
 - The store runs [Easy Software License](https://github.com/devuri/esl) with release deploys enabled.
 
