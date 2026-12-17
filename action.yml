@@ -72,7 +72,7 @@ runs:
       if: steps.version.outputs.released != 'true'
       shell: bash
       env:
-        STORE_URL: ${{ inputs.store-url }}
+        ESL_STORE_URL: ${{ inputs.store-url }}
         ESL_DEPLOY_SECRET: ${{ inputs.deploy-secret }}
         PRODUCT: ${{ inputs.product }}
         PACKAGE: ${{ inputs.package }}
