@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: devuri/wp-esl-release-action@v1
+      - uses: devuri/esl-release-action@v1
         with:
           product: my-plugin
           package: build/my-plugin.zip
