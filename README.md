@@ -32,7 +32,7 @@ jobs:
         with:
           product: my-plugin
           package: build/my-plugin.zip
-          store-url: ${{ vars.ESL_STORE_URL }}
+          store-url: ${{ secrets.ESL_STORE_URL }}
           deploy-secret: ${{ secrets.ESL_DEPLOY_SECRET }}
 ```
 
