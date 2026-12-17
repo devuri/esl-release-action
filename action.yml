@@ -1,0 +1,90 @@
+name: WP Plugin Release
+description: Build a WordPress plugin ZIP, publish it to your store, and create a GitHub release.
+branding:
+  icon: upload-cloud
+  color: green
+
+inputs:
+  product:
+    description: Product slug in the store.
+    required: true
+  package:
+    description: Path of the ZIP written by the build command.
+    required: true
+  store-url:
+    description: Store base URL, e.g. https://store.example.com
+    required: true
+  deploy-secret:
+    description: Store deploy secret.
+    required: true
+  github-token:
+    description: Token used to create the GitHub release.
+    required: false
+    default: ${{ github.token }}
+  php-version:
+    description: PHP version used for the build.
+    required: false
+    default: '8.1'
+  build-command:
+    description: Command that builds the ZIP. Runs after composer install when the repository has a composer.json.
+    required: false
+    default: composer zipit
+
+outputs:
+  version:
+    description: Version read from the plugin header in the ZIP.
+    value: ${{ steps.version.outputs.version }}
+  published:
+    description: '"true" when a new release was published, "false" when this version was already released.'
+    value: ${{ steps.version.outputs.released != 'true' }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
+
+    - uses: shivammathur/setup-php@v2
+      with:
+        php-version: ${{ inputs.php-version }}
+        tools: composer
+
+    - name: Build
+      shell: bash
+      env:
+        BUILD_COMMAND: ${{ inputs.build-command }}
+      run: |
+        if [[ -f composer.json ]]; then
+          composer install --no-interaction --no-progress --prefer-dist
+        fi
+        bash -c "$BUILD_COMMAND"
+
+    - name: Read version
+      id: version
+      shell: bash
+      env:
+        PACKAGE: ${{ inputs.package }}
+        GH_TOKEN: ${{ inputs.github-token }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/version.sh"
+
+    - name: Deploy to store
+      if: steps.version.outputs.released != 'true'
+      shell: bash
+      env:
+        STORE_URL: ${{ inputs.store-url }}
+        ESL_DEPLOY_SECRET: ${{ inputs.deploy-secret }}
+        PRODUCT: ${{ inputs.product }}
+        PACKAGE: ${{ inputs.package }}
+        VERSION: ${{ steps.version.outputs.version }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/deploy.sh"
+
+    - name: Publish GitHub release
+      if: steps.version.outputs.released != 'true'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        PACKAGE: ${{ inputs.package }}
+        TAG: ${{ steps.version.outputs.tag }}
+        TARGET: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/github-release.sh"
