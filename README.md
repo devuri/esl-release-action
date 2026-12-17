@@ -59,7 +59,7 @@ jobs:
 
 Add these in the repository or organisation settings:
 
-- Variable `ESL_STORE_URL`: the store URL, e.g. `https://store.example.com`
+- Secret `ESL_STORE_URL`: the store URL, e.g. `https://store.example.com`
 - Secret `ESL_DEPLOY_SECRET`: the same value as `ESL_DEPLOY_SECRET` in the store's `wp-config.php`
 
 ## Requirements
