@@ -1,5 +1,5 @@
 name: WP Plugin Release
-description: Build a WordPress plugin ZIP, publish it to your store, and create a GitHub release.
+description: Build a WordPress plugin ZIP and publish it to your store. Optionally create a GitHub release.
 branding:
   icon: upload-cloud
   color: green
@@ -17,8 +17,15 @@ inputs:
   deploy-secret:
     description: Store deploy secret.
     required: true
+  github-release:
+    description: >-
+      "true" to also create a GitHub release (tag v<version>) with the ZIP attached.
+      Leave it "false" when another tool, such as release-please, creates your releases.
+      An existing release is never changed.
+    required: false
+    default: 'false'
   github-token:
-    description: Token used to create the GitHub release.
+    description: Token used to create the GitHub release. Only used when github-release is "true".
     required: false
     default: ${{ github.token }}
   php-version:
@@ -34,13 +41,26 @@ outputs:
   version:
     description: Version read from the plugin header in the ZIP.
     value: ${{ steps.version.outputs.version }}
-  published:
-    description: '"true" when a new release was published, "false" when this version was already released.'
-    value: ${{ steps.version.outputs.released != 'true' }}
+  deployed:
+    description: '"true" when this version was deployed to the store, "false" when the store already had it.'
+    value: ${{ steps.store.outputs.deploy == 'true' }}
+  released:
+    description: '"true" when this run created the GitHub release.'
+    value: ${{ steps.release.outputs.created == 'true' }}
 
 runs:
   using: composite
   steps:
+    - name: Check inputs
+      shell: bash
+      env:
+        GITHUB_RELEASE: ${{ inputs.github-release }}
+      run: |
+        case "$GITHUB_RELEASE" in
+          true|false) ;;
+          *) echo "::error::github-release must be \"true\" or \"false\" (got \"$GITHUB_RELEASE\")"; exit 1 ;;
+        esac
+
     - uses: actions/checkout@v4
       with:
         ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
@@ -65,11 +85,19 @@ runs:
       shell: bash
       env:
         PACKAGE: ${{ inputs.package }}
-        GH_TOKEN: ${{ inputs.github-token }}
       run: bash "$GITHUB_ACTION_PATH/scripts/version.sh"
 
+    - name: Check the store
+      id: store
+      shell: bash
+      env:
+        ESL_STORE_URL: ${{ inputs.store-url }}
+        PRODUCT: ${{ inputs.product }}
+        VERSION: ${{ steps.version.outputs.version }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/store-check.sh"
+
     - name: Deploy to store
-      if: steps.version.outputs.released != 'true'
+      if: steps.store.outputs.deploy == 'true'
       shell: bash
       env:
         ESL_STORE_URL: ${{ inputs.store-url }}
@@ -80,7 +108,8 @@ runs:
       run: bash "$GITHUB_ACTION_PATH/scripts/deploy.sh"
 
     - name: Publish GitHub release
-      if: steps.version.outputs.released != 'true'
+      id: release
+      if: inputs.github-release == 'true'
       shell: bash
       env:
         GH_TOKEN: ${{ inputs.github-token }}

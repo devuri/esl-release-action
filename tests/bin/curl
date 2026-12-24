@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Fake curl: records its arguments, writes FAKE_BODY to --output, prints FAKE_STATUS.
+printf '%s\n' "$*" >> "$LOG"
+[[ -n "${FAKE_CURL_FAIL:-}" ]] && { echo "curl: (6) Could not resolve host" >&2; exit 6; }
+out=""
+while (( $# )); do
+  case "$1" in --output) out="$2"; shift ;; esac
+  shift
+done
+printf '%s' "${FAKE_BODY:-}" > "$out"
+printf '%s' "${FAKE_STATUS:-200}"
