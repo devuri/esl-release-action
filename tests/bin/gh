@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Fake gh. Behaviour comes from env:
+#   GH_VIEW: exists | missing | error      (gh release view)
+#   GH_TAG:  missing | light:<sha> | annotated:<tagsha>:<sha> | error   (gh api git/ref/tags)
+printf 'gh %s\n' "$*" >> "$LOG"
+case "$1 $2" in
+  "release view")
+    case "${GH_VIEW:-missing}" in
+      exists) echo '{"tagName":"x"}' ;;
+      missing) echo "release not found" >&2; exit 1 ;;
+      *) echo "HTTP 502: Bad Gateway" >&2; exit 1 ;;
+    esac ;;
+  "release create"|"release upload") echo "created" ;;
+  api*)
+    if [[ "$2" == *"/git/ref/tags/"* ]]; then
+      case "${GH_TAG:-missing}" in
+        missing) echo "gh: Not Found (HTTP 404)" >&2; exit 1 ;;
+        light:*) echo "{\"object\":{\"type\":\"commit\",\"sha\":\"${GH_TAG#light:}\"}}" ;;
+        annotated:*) IFS=: read -r _ t _ <<< "$GH_TAG"; echo "{\"object\":{\"type\":\"tag\",\"sha\":\"$t\"}}" ;;
+        *) echo "gh: Server Error (HTTP 500)" >&2; exit 1 ;;
+      esac
+    elif [[ "$2" == *"/git/tags/"* ]]; then
+      IFS=: read -r _ _ c <<< "$GH_TAG"; echo "$c"
+    fi ;;
+  *) echo "unexpected gh call: $*" >&2; exit 99 ;;
+esac

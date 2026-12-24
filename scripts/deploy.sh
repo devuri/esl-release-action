@@ -7,7 +7,7 @@
 #   ESL_DEPLOY_SECRET  Store deploy secret
 #   PRODUCT            Product slug in the store
 #   PACKAGE            Path to the plugin ZIP
-#   VERSION            Release version (a leading "v" is removed)
+#   VERSION            Plugin version, e.g. 1.4.0 (the ZIP's Version: header)
 #
 # Can be run outside GitHub Actions for a manual deploy:
 #   ESL_STORE_URL=... ESL_DEPLOY_SECRET=... PRODUCT=my-plugin \
@@ -25,7 +25,8 @@ for name in ESL_STORE_URL ESL_DEPLOY_SECRET PRODUCT PACKAGE VERSION; do
 done
 
 # shellcheck disable=SC2153 # VERSION is checked by the loop above.
-version="${VERSION#v}"
+version="$VERSION"
+[[ "$version" =~ ^[0-9] ]] || fail "VERSION must be the plugin version, e.g. 1.4.0 (got \"$version\")"
 endpoint="${ESL_STORE_URL%/}/wp-json/esl-deploy/v1/release"
 
 [[ -f "$PACKAGE" ]] || fail "Package not found: $PACKAGE"

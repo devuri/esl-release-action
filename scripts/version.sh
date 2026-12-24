@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 #
-# Read the plugin version from the ZIP's main plugin file header and check
-# whether that version has already been released on GitHub.
+# Read the plugin version from the ZIP's main plugin file header.
 #
-# Environment: PACKAGE, GH_TOKEN, GITHUB_REPOSITORY, GITHUB_OUTPUT
-# Outputs:     version, tag, released ("true" when the tag already has a release)
+# Environment: PACKAGE, GITHUB_OUTPUT
+# Outputs:     version, tag ("v" + version)
 
 set -euo pipefail
 
@@ -60,22 +59,14 @@ version=$(header_value 'Version' "$(unzip -p "$PACKAGE" "$main" | head -c 8192 |
 [[ -n "$version" ]] || fail "$main has no Version: header"
 
 echo "Main plugin file: $main"
-[[ "$version" =~ ^[0-9A-Za-z][0-9A-Za-z.+-]*$ ]] || fail "Invalid plugin Version: \"$version\""
+# A version starts with a digit: "v1.2.3" in the header would become the tag
+# "vv1.2.3" and would not match what the store reads from the ZIP.
+[[ "$version" =~ ^[0-9][0-9A-Za-z.+-]*$ ]] \
+  || fail "Invalid plugin Version: \"$version\" (use a number such as 1.4.0, without a leading v)"
 
-tag="v$version"
-
-if output=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" 2>&1); then
-  released=true
-  echo "::notice::$tag is already released. Bump the plugin Version to publish a new release."
-elif grep -qi "not found" <<< "$output"; then
-  released=false
-  echo "Releasing $tag"
-else
-  fail "Could not check GitHub releases: $output"
-fi
+echo "Version: $version"
 
 {
   echo "version=$version"
-  echo "tag=$tag"
-  echo "released=$released"
+  echo "tag=v$version"
 } >> "$GITHUB_OUTPUT"
